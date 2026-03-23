@@ -1,0 +1,151 @@
+version: 2
+
+seeds:
+  - name: ref_provinces
+    description: >
+      Canadian provinces and territories with their two-character ISO codes and regional groupings.
+      Maintained by the analytics team. Update requires PR and peer review.
+    columns:
+      - name: province_code
+        description: Two-character ISO 3166-2:CA province/territory code (e.g. ON, BC, QC).
+        tests:
+          - unique
+          - not_null
+      - name: province_name
+        description: Full English province or territory name.
+        tests:
+          - not_null
+      - name: region
+        description: >
+          Regional grouping used in branch scorecards and geographic concentration reports.
+          Values: Pacific, Prairie, Ontario, Quebec, Atlantic, North.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [Pacific, Prairie, Ontario, Quebec, Atlantic, North]
+
+  - name: ref_bank_holidays
+    description: >
+      Ontario and federal bank holidays 2020–2035. Used to populate the is_bank_holiday column
+      in dim_date. Source: Government of Canada public holidays list, supplemented by Ontario
+      provincial holidays. Review and extend the list each November for the following year.
+      Last extended: November 2024.
+    columns:
+      - name: holiday_date
+        description: Calendar date of the holiday (DATE type).
+        tests:
+          - unique
+          - not_null
+      - name: holiday_name
+        description: Official name of the holiday.
+        tests:
+          - not_null
+      - name: province_scope
+        description: >
+          Which jurisdictions observe this holiday. FED = federal only, ON = Ontario-specific,
+          ALL = all provinces observe it.
+        tests:
+          - accepted_values:
+              values: [FED, ON, ALL]
+
+  - name: ref_bank_holidays
+    description: >
+      Ontario and federal bank holidays 2020–2035. Used to populate is_bank_holiday in dim_date.
+      Source: Government of Canada public holidays list + Ontario provincial holidays.
+      Review and extend each November for the following year. Last extended: November 2024.
+    columns:
+      - name: holiday_date
+        description: Calendar date of the holiday (DATE type).
+        tests:
+          - unique
+          - not_null
+      - name: holiday_name
+        description: Official name of the holiday.
+        tests:
+          - not_null
+      - name: province_scope
+        description: >
+          Which jurisdictions observe this holiday. FED = federal only,
+          ON = Ontario-specific, ALL = all provinces observe it.
+        tests:
+          - accepted_values:
+              values: [FED, ON, ALL]
+
+  - name: ref_osfi_product_weights
+    description: >
+      Basel III risk-weight percentages by product type, sourced from OSFI Capital Adequacy
+      Requirements (CAR) Guideline, Chapter 4 (Credit Risk — Standardized Approach).
+      Last reviewed: Q3 2024. Any change to this seed requires a second analyst's review
+      and a PR comment citing the specific OSFI guideline section being applied.
+    columns:
+      - name: product_type_code
+        description: Internal product type code matching the code used in stg_products.
+        tests:
+          - unique
+          - not_null
+      - name: rwa_weight_pct
+        description: >
+          Risk weight as a percentage (e.g. 35.0 means 35%). Applied to exposure at default
+          to calculate risk-weighted assets for BCAR schedule inputs.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 1250
+
+  - name: ref_fintrac_thresholds
+    description: >
+      FINTRAC reporting thresholds sourced from the Proceeds of Crime (Money Laundering)
+      and Terrorist Financing Act (PCMLTFA) and associated FINTRAC guidelines.
+      Changes to this seed require compliance team notification. Last reviewed: October 2024.
+    columns:
+      - name: threshold_type
+        description: Identifier for the threshold type.
+        tests:
+          - unique
+          - not_null
+      - name: threshold_cad
+        description: Dollar threshold in Canadian dollars. Zero means no dollar threshold applies.
+        tests:
+          - not_null
+
+  - name: ref_ifrs9_stages
+    description: >
+      IFRS 9 staging buckets based on days past due (DPD). Used in int_loan_performance to
+      classify each loan's IFRS 9 stage. Stages determine ECL (expected credit loss) horizon.
+      Sourced from OSFI IFRS 9 Expected Credit Losses guidance, November 2023.
+    columns:
+      - name: stage
+        description: IFRS 9 stage number (1, 2, or 3).
+        tests:
+          - unique
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3]
+      - name: dpd_min
+        description: Minimum days past due for this stage (inclusive).
+        tests:
+          - not_null
+      - name: dpd_max
+        description: Maximum days past due for this stage (inclusive). 9999 = no upper bound.
+        tests:
+          - not_null
+
+  - name: ref_pipeda_classification
+    description: >
+      PIPEDA sensitivity classifications for field patterns. Used by the classify_pipeda macro
+      in staging models to tag columns with their sensitivity level. Last reviewed by CDO's
+      office: September 2024. Next scheduled review: March 2025.
+    columns:
+      - name: field_pattern
+        description: >
+          SQL LIKE-style pattern for matching column names (e.g. *_sin matches customer_sin,
+          spouse_sin). The classify_pipeda macro iterates this list in order; first match wins.
+        tests:
+          - not_null
+      - name: sensitivity_level
+        description: PIPEDA sensitivity level.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [Public, Internal, Confidential, Restricted]

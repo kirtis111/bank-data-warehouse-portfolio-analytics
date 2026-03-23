@@ -1,0 +1,43 @@
+bank_portfolio:
+  target: dev
+  outputs:
+
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: TRANSFORMER_DEV
+      database: ANALYTICS_DEV
+      warehouse: COMPUTE_XS
+      schema: "dbt_{{ env_var('DBT_USER', 'local') }}"
+      threads: 4
+      client_session_keep_alive: false
+      query_tag: dbt_dev
+
+    staging:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: TRANSFORMER_STAGING
+      database: ANALYTICS_STAGING
+      warehouse: COMPUTE_S
+      schema: staging
+      threads: 8
+      client_session_keep_alive: false
+      query_tag: dbt_staging
+
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_SERVICE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
+      role: TRANSFORMER_PROD
+      database: ANALYTICS_PROD
+      warehouse: COMPUTE_M
+      schema: staging
+      threads: 16
+      client_session_keep_alive: false
+      query_tag: dbt_prod

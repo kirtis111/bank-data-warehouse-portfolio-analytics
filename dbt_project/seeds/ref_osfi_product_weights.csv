@@ -1,0 +1,18 @@
+product_type_code,product_type_name,rwa_weight_pct,rwa_category,basel_asset_class,is_retail,ifrs9_default_stage
+MORT_INSURED,Insured residential mortgage,0.0,Zero-weight,Sovereign-guaranteed,true,1
+MORT_CONV,Conventional residential mortgage,35.0,Low-weight,Retail mortgage,true,1
+MORT_HELOC,Home equity line of credit,75.0,Standard retail,Retail revolving,true,1
+CARD_UNSEC,Unsecured credit card,75.0,Standard retail,Retail revolving,true,1
+LOC_PERS,Personal line of credit,75.0,Standard retail,Retail other,true,1
+AUTO_LOAN,Auto loan,75.0,Standard retail,Retail other,true,1
+AUTO_LEASE,Auto lease,75.0,Standard retail,Retail other,true,1
+PERS_LOAN,Personal term loan,75.0,Standard retail,Retail other,true,1
+SME_TERM,SME term loan,100.0,Standard corporate,Corporate,false,1
+SME_LOC,SME line of credit,75.0,Standard retail,Retail SME,true,1
+COMM_MORT,Commercial mortgage,100.0,Standard corporate,Commercial real estate,false,1
+COMM_LOAN,Commercial term loan,100.0,Standard corporate,Corporate,false,1
+GIC_TERM,GIC — term deposit,0.0,Liability,n/a,true,1
+CHQA,Chequing account,0.0,Liability,n/a,true,1
+SVGA,Savings account,0.0,Liability,n/a,true,1
+TFSA,Tax-free savings account,0.0,Liability,n/a,true,1
+RRSP,RRSP deposit,0.0,Liability,n/a,true,1

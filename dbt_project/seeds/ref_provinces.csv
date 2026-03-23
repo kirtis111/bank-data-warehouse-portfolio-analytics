@@ -1,0 +1,14 @@
+province_code,province_name,region,is_prairie,is_atlantic
+AB,Alberta,Prairie,true,false
+BC,British Columbia,Pacific,false,false
+MB,Manitoba,Prairie,true,false
+NB,New Brunswick,Atlantic,false,true
+NL,Newfoundland and Labrador,Atlantic,false,true
+NS,Nova Scotia,Atlantic,false,true
+NT,Northwest Territories,North,false,false
+NU,Nunavut,North,false,false
+ON,Ontario,Ontario,false,false
+PE,Prince Edward Island,Atlantic,false,true
+QC,Quebec,Quebec,false,false
+SK,Saskatchewan,Prairie,true,false
+YT,Yukon,North,false,false

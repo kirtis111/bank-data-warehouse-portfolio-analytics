@@ -1,0 +1,4 @@
+stage,stage_name,dpd_min,dpd_max,credit_impaired,description,ecl_horizon
+1,Performing,0,29,false,No significant increase in credit risk since origination,12-month ECL
+2,Underperforming,30,89,false,Significant increase in credit risk — lifetime ECL required,Lifetime ECL
+3,Non-performing,90,9999,true,Credit-impaired — in default per Basel definition,Lifetime ECL

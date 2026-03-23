@@ -1,0 +1,89 @@
+{
+  "expectation_suite_name": "fct_loans_suite",
+  "meta": {
+    "great_expectations_version": "0.18.19",
+    "notes": "Analyst-authored suite for fct_loans. Reviewed October 2024."
+  },
+  "expectations": [
+    {
+      "expectation_type": "expect_table_row_count_to_be_between",
+      "kwargs": { "min_value": 10000, "max_value": null },
+      "meta": { "notes": "Minimum based on known active loan count minus seasonal variation." }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "loan_key" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "snapshot_date_key" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_compound_columns_to_be_unique",
+      "kwargs": {
+        "column_list": ["loan_key", "snapshot_date_key"]
+      },
+      "meta": { "notes": "Each loan should appear exactly once per snapshot date." }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "outstanding_principal_cad" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "outstanding_principal_cad",
+        "min_value": 0,
+        "max_value": 50000000
+      },
+      "meta": { "notes": "No retail loan should exceed $50M outstanding." }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "interest_rate_pct",
+        "min_value": 0.01,
+        "max_value": 35.0
+      },
+      "meta": {
+        "notes": "Credit card rates can reach 22-25%; payday-style products are not in our portfolio. 35% is a conservative ceiling. A rate of 0 would indicate a zero-rate product which does not exist in our book — flag for review."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "loan_status",
+        "value_set": [
+          "CURRENT", "ARREARS_<30", "ARREARS_30",
+          "ARREARS_60", "ARREARS_90+", "WRITTEN_OFF", "PAID_OFF"
+        ]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "ifrs9_stage",
+        "value_set": [1, 2, 3]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "days_past_due",
+        "min_value": 0,
+        "max_value": 3650
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "is_credit_impaired" },
+      "meta": {}
+    }
+  ]
+}

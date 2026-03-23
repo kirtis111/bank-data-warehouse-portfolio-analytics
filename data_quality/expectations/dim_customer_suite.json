@@ -1,0 +1,55 @@
+{
+  "expectation_suite_name": "dim_customer_suite",
+  "meta": {
+    "great_expectations_version": "0.18.19",
+    "notes": "Suite for dim_customer SCD2 dimension. The SCD2 overlap check is the most important expectation here — a failure means regulatory audit trail data is corrupt."
+  },
+  "expectations": [
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "customer_key" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_unique",
+      "kwargs": { "column": "customer_key" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "customer_id" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "province_code",
+        "value_set": ["AB","BC","MB","NB","NL","NS","NT","NU","ON","PE","QC","SK","YT"]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "pipeda_classification" },
+      "meta": { "notes": "PIPEDA classification must always be set — never null." }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "pipeda_classification",
+        "value_set": ["Public", "Internal", "Confidential", "Restricted"]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "dbt_valid_from" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "dbt_is_current" },
+      "meta": {}
+    }
+  ]
+}

@@ -1,0 +1,291 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Raw tables loaded by the Data Engineering ingestion pipeline from source OLTP systems.
+      These tables are append-only and immutable — analysts should never modify them directly.
+      All tables live in the RAW schema of the current environment's database.
+    database: "{{ env_var('SNOWFLAKE_RAW_DATABASE', 'ANALYTICS_DEV') }}"
+    schema: raw
+
+    freshness:
+      warn_after: {count: 25, period: hour}
+      error_after: {count: 49, period: hour}
+
+    loaded_at_field: _loaded_at
+
+    tables:
+      - name: core_transactions
+        description: >
+          Transaction records from the core banking system (FIS Profile). One row per transaction.
+          Loaded incrementally — new and updated records arrive daily at approximately 04:30 ET.
+          Historical data available from 2010-01-01.
+        columns:
+          - name: transaction_id
+            description: Source system transaction identifier. Unique within core_transactions.
+            tests:
+              - not_null
+              - unique
+          - name: customer_id
+            description: Foreign key to the customer master record in the CRM.
+            tests:
+              - not_null
+          - name: account_id
+            description: Account identifier — a customer may have multiple accounts.
+            tests:
+              - not_null
+          - name: product_code
+            description: Product type code matching ref_osfi_product_weights.product_type_code.
+            tests:
+              - not_null
+          - name: branch_code
+            description: Originating branch code. EFT and online transactions use branch code '0000'.
+            tests:
+              - not_null
+          - name: transaction_date
+            description: Calendar date the transaction posted to the account.
+            tests:
+              - not_null
+          - name: transaction_type
+            description: >
+              Transaction type code from the core system. Main values: CASH_DEP, CASH_WD,
+              EFT_IN, EFT_OUT, WIRE_IN, WIRE_OUT, FEE, INT_CREDIT, INT_DEBIT, INTERNAL_XFER.
+            tests:
+              - not_null
+          - name: amount_cents
+            description: >
+              Transaction amount in cents (integer). Positive = credit to account, negative = debit.
+              Stored as integer in source to avoid floating-point precision issues.
+            tests:
+              - not_null
+          - name: channel_code
+            description: >
+              Channel through which transaction was initiated. Values: BRANCH, ATM, ONLINE,
+              MOBILE, TELEPHONE, BATCH_EFT, WIRE.
+          - name: is_internal_transfer
+            description: >
+              TRUE if the transaction is between two accounts held by the same customer
+              within our bank. These are excluded from certain portfolio volume metrics
+              to avoid double-counting.
+          - name: _loaded_at
+            description: UTC timestamp when DE pipeline wrote this row to the raw table.
+            tests:
+              - not_null
+
+      - name: crm_customers
+        description: >
+          Customer master data from the CRM (Salesforce Financial Services Cloud).
+          One row per customer per snapshot date — the CRM sends a daily full extract.
+          Analysts should use stg_customers (which handles deduplication) rather than
+          joining directly to this table.
+        columns:
+          - name: customer_id
+            description: CRM customer identifier. Not unique in raw — use stg_customers.
+            tests:
+              - not_null
+          - name: first_name
+            description: Customer first name. PIPEDA classification — Confidential.
+          - name: last_name
+            description: Customer last name. PIPEDA classification — Confidential.
+          - name: date_of_birth
+            description: Date of birth. PIPEDA classification — Confidential. Masked in staging.
+            tests:
+              - not_null
+          - name: sin_hash
+            description: >
+              SHA-256 hash of the customer's SIN. The raw SIN is never written to any
+              analytical table. Masking is applied in the CRM extract before it reaches
+              the raw layer. PIPEDA classification — Restricted.
+          - name: email_address
+            description: Primary email. PIPEDA classification — Confidential.
+          - name: phone_number
+            description: Primary phone. Masked to area code only in staging. PIPEDA — Confidential.
+          - name: street_address
+            description: Mailing street address. PIPEDA classification — Confidential.
+          - name: city
+            description: City.
+          - name: province_code
+            description: Two-character province code.
+          - name: postal_code
+            description: Canadian postal code (FSA only in analytical layer, e.g. M5V).
+          - name: income_band
+            description: >
+              Income band assigned by CRM based on declared income and bureau data.
+              Values: <50K, 50K-100K, 100K-150K, 150K-250K, 250K+.
+          - name: credit_score_band
+            description: >
+              Credit score band updated monthly from Equifax. Values: Poor (<580),
+              Fair (580-669), Good (670-739), Very Good (740-799), Exceptional (800+).
+          - name: relationship_manager_id
+            description: Employee ID of the assigned relationship manager. NULL for mass-market accounts.
+          - name: is_deleted
+            description: TRUE if the customer record was soft-deleted in the CRM.
+          - name: snapshot_date
+            description: Date this CRM snapshot was extracted.
+            tests:
+              - not_null
+          - name: _loaded_at
+            description: UTC timestamp when DE pipeline wrote this row.
+            tests:
+              - not_null
+
+      - name: loan_originations
+        description: >
+          Loan origination records from the loan origination system (Finastra Fusion Originate).
+          One row per loan. Loaded incrementally — new originations and status updates daily.
+        columns:
+          - name: loan_id
+            description: Loan system identifier. Unique within loan_originations.
+            tests:
+              - not_null
+              - unique
+          - name: customer_id
+            description: Borrower's CRM customer ID.
+            tests:
+              - not_null
+          - name: product_code
+            description: Loan product type code matching ref_osfi_product_weights.
+            tests:
+              - not_null
+          - name: branch_code
+            description: Branch where loan was originated.
+          - name: origination_date
+            description: Date the loan was funded and disbursed.
+            tests:
+              - not_null
+          - name: maturity_date
+            description: Scheduled maturity date.
+          - name: original_principal_cents
+            description: Original loan principal in cents.
+            tests:
+              - not_null
+          - name: interest_rate_bps
+            description: >
+              Interest rate in basis points (e.g. 525 = 5.25%). Stored as integer to avoid
+              precision issues. Convert to percent by dividing by 100.
+            tests:
+              - not_null
+          - name: amortization_months
+            description: Original amortization period in months.
+          - name: loan_status
+            description: >
+              Current loan status from origination system. Values: ACTIVE, PAID_OFF,
+              IN_ARREARS, WRITTEN_OFF, FORECLOSURE.
+            tests:
+              - not_null
+          - name: _loaded_at
+            description: UTC timestamp when DE pipeline wrote this row.
+            tests:
+              - not_null
+
+      - name: loan_payments
+        description: >
+          Loan payment records. One row per payment transaction. Includes scheduled payments,
+          prepayments, and missed payments (which appear as $0 received with a MISSED status).
+        columns:
+          - name: payment_id
+            description: Payment identifier. Unique within loan_payments.
+            tests:
+              - not_null
+              - unique
+          - name: loan_id
+            description: FK to loan_originations.loan_id.
+            tests:
+              - not_null
+          - name: payment_date
+            description: Date payment was received (or scheduled, for future payments).
+            tests:
+              - not_null
+          - name: amount_cents
+            description: Payment amount received in cents. Zero for missed payments.
+            tests:
+              - not_null
+          - name: principal_cents
+            description: Portion of payment applied to principal.
+          - name: interest_cents
+            description: Portion of payment applied to interest.
+          - name: payment_status
+            description: "Values: RECEIVED, MISSED, PARTIAL, PREPAYMENT."
+            tests:
+              - not_null
+          - name: _loaded_at
+            description: UTC timestamp when DE pipeline wrote this row.
+            tests:
+              - not_null
+
+      - name: branch_master
+        description: >
+          Branch reference data from the branch management system. Full refresh daily.
+          Includes all active and recently closed branches (closed within past 24 months).
+        columns:
+          - name: branch_code
+            description: Branch code. Unique.
+            tests:
+              - not_null
+              - unique
+          - name: branch_name
+            description: Full branch name.
+          - name: street_address
+            description: Branch street address.
+          - name: city
+            description: City.
+          - name: province_code
+            description: Two-character province code.
+          - name: postal_code
+            description: Postal code (full 6-character).
+          - name: cma_name
+            description: >
+              Census Metropolitan Area name per Statistics Canada 2021 delineation.
+              NULL for branches outside defined CMAs (rural branches).
+          - name: branch_type
+            description: >
+              Values: FULL_SERVICE (full branch with teller and advisor),
+              ABM_ONLY (automated banking machine location, no staff),
+              DIGITAL (digital banking centre, no cash handling).
+          - name: is_active
+            description: FALSE for closed branches retained for historical reporting.
+          - name: _loaded_at
+            description: UTC timestamp when DE pipeline wrote this row.
+            tests:
+              - not_null
+
+      - name: product_master
+        description: >
+          Product reference data from the product catalogue. Full refresh daily.
+        columns:
+          - name: product_code
+            description: Product code. Unique.
+            tests:
+              - not_null
+              - unique
+          - name: product_name
+            description: Full product name (e.g. "TD Canada Trust Everyday Chequing").
+          - name: product_category
+            description: >
+              High-level category. Values: DEPOSIT, MORTGAGE, PERSONAL_LOAN,
+              CREDIT_CARD, LINE_OF_CREDIT, COMMERCIAL_LOAN, INVESTMENT.
+          - name: is_regulated_deposit
+            description: TRUE if this product is eligible for CDIC deposit insurance.
+          - name: _loaded_at
+            description: UTC timestamp.
+            tests:
+              - not_null
+
+      - name: gl_codes
+        description: >
+          General ledger code reference from the finance system. Used to map transactions
+          and balances to the regulatory reporting hierarchy (OSFI P&C returns).
+          Full refresh weekly.
+        columns:
+          - name: gl_code
+            description: GL account code.
+            tests:
+              - not_null
+              - unique
+          - name: gl_description
+            description: GL account description.
+          - name: osfi_line_item
+            description: OSFI return line item this GL code feeds (e.g. B4L210 for Schedule 1 mortgages).
+          - name: _loaded_at
+            description: UTC timestamp.

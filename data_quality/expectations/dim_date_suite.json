@@ -1,0 +1,53 @@
+{
+  "expectation_suite_name": "dim_date_suite",
+  "meta": {
+    "great_expectations_version": "0.18.19",
+    "notes": "dim_date is a static table rebuilt periodically. Row count is deterministic — 9,497 rows for the 2010-01-01 to 2035-12-31 range. A row count mismatch is always a problem."
+  },
+  "expectations": [
+    {
+      "expectation_type": "expect_table_row_count_to_equal",
+      "kwargs": { "value": 9497 },
+      "meta": {
+        "notes": "9,497 = datediff('day', '2010-01-01', '2035-12-31') + 1. Update if the project date range changes in dbt_project.yml."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "date_key" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_unique",
+      "kwargs": { "column": "date_key" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "fiscal_year",
+        "min_value": 2010,
+        "max_value": 2036
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "fiscal_quarter",
+        "value_set": ["Q1", "Q2", "Q3", "Q4"]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "is_business_day" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "is_bank_holiday" },
+      "meta": {}
+    }
+  ]
+}

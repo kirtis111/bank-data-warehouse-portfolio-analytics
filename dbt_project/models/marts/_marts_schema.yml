@@ -1,0 +1,381 @@
+version: 2
+
+models:
+
+  - name: dim_date
+    description: >
+      Date dimension spanning 2010-01-01 to 2035-12-31. Every fact table joins here
+      on date_key (integer YYYYMMDD). Fiscal year uses a November year-end convention
+      matching the Finance reporting calendar. Bank holidays cover Ontario and federally
+      observed holidays only. See docs/decisions/dec_003_fiscal_year_convention.md.
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "calendar_year between 2010 and 2035"
+    columns:
+      - name: date_key
+        description: Integer surrogate key in YYYYMMDD format. Used as FK in all fact tables.
+        tests:
+          - not_null
+          - unique
+      - name: calendar_date
+        description: The calendar date this row represents.
+        tests:
+          - not_null
+          - unique
+      - name: fiscal_year
+        description: >
+          Fiscal year using November year-end. November and December belong to the following
+          fiscal year (e.g. 2024-11-01 = FY2025).
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 2010
+              max_value: 2036
+      - name: fiscal_quarter
+        description: Fiscal quarter label (Q1–Q4) relative to the November year-end.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [Q1, Q2, Q3, Q4]
+      - name: is_business_day
+        description: TRUE if the date is a weekday and not a bank holiday.
+        tests:
+          - not_null
+      - name: is_bank_holiday
+        description: TRUE if the date is in ref_bank_holidays (Ontario/federal scope).
+        tests:
+          - not_null
+      - name: is_month_end
+        description: TRUE if this date is the last calendar day of its month.
+        tests:
+          - not_null
+
+  - name: dim_customer
+    description: >
+      SCD Type 2 customer dimension. One row per customer per tracked-attribute change.
+      Always filter on dbt_is_current = TRUE for current state, or use int_customer_current.
+      Tracked attributes: street_address, city, province_code, postal_code_fsa,
+      income_band, credit_score_band, relationship_manager_id.
+      See docs/decisions/dec_002_scd2_tracked_attributes.md.
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "dbt_valid_from <= current_date()"
+          name: dim_customer_valid_from_not_future
+    columns:
+      - name: customer_key
+        description: Surrogate key — unique per customer per SCD2 version.
+        tests:
+          - not_null
+          - unique
+      - name: customer_id
+        description: Natural key from the CRM. Not unique in this table (multiple SCD2 rows).
+        tests:
+          - not_null
+      - name: province_code
+        description: Two-character ISO province/territory code.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [AB, BC, MB, NB, NL, NS, NT, NU, ON, PE, QC, SK, YT]
+      - name: income_band
+        description: >
+          Declared income band from CRM. Values: <50K, 50K-100K, 100K-150K,
+          150K-250K, 250K+, Unknown.
+        tests:
+          - not_null
+      - name: credit_score_band
+        description: Credit score band updated monthly from Equifax.
+        tests:
+          - accepted_values:
+              values: [Poor, Fair, Good, Very Good, Exceptional, Unknown]
+      - name: pipeda_classification
+        description: PIPEDA sensitivity level for this record. Always Confidential for customer PII.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [Public, Internal, Confidential, Restricted]
+      - name: dbt_valid_from
+        description: Date this version of the customer record became effective.
+        tests:
+          - not_null
+      - name: dbt_valid_to
+        description: Date this version was superseded. NULL means this is the current record.
+      - name: dbt_is_current
+        description: TRUE for the currently active record per customer_id.
+        tests:
+          - not_null
+
+  - name: dim_branch
+    description: >
+      Branch dimension. Type 1 — full refresh. Includes inactive branches so historical
+      transactions always have a matching record. Province enrichment comes from the
+      ref_provinces seed.
+    columns:
+      - name: branch_key
+        description: Surrogate key.
+        tests:
+          - not_null
+          - unique
+      - name: branch_code
+        description: Source system branch code.
+        tests:
+          - not_null
+          - unique
+      - name: province_code
+        description: Two-character province code.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [AB, BC, MB, NB, NL, NS, NT, NU, ON, PE, QC, SK, YT]
+      - name: region
+        description: Regional grouping from ref_provinces seed.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [Pacific, Prairie, Ontario, Quebec, Atlantic, North]
+      - name: branch_type
+        description: Branch operational type.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [FULL_SERVICE, ABM_ONLY, DIGITAL]
+      - name: is_active
+        description: FALSE for closed branches retained for historical joins.
+        tests:
+          - not_null
+
+  - name: dim_product
+    description: >
+      Product dimension. Type 1 — full refresh from the product catalogue, enriched with
+      OSFI Basel III risk weights from ref_osfi_product_weights. RWA weight changes flow
+      in automatically when the seed is updated.
+    columns:
+      - name: product_key
+        description: Surrogate key.
+        tests:
+          - not_null
+          - unique
+      - name: product_code
+        description: Source system product code.
+        tests:
+          - not_null
+          - unique
+      - name: product_category
+        description: High-level product category.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [DEPOSIT, MORTGAGE, PERSONAL_LOAN, CREDIT_CARD,
+                       LINE_OF_CREDIT, COMMERCIAL_LOAN, INVESTMENT]
+      - name: rwa_weight_pct
+        description: >
+          Basel III risk weight percentage from OSFI CAR Guideline Chapter 4.
+          NULL for liability products (deposits, GICs) which have no RWA treatment.
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 1250
+              mostly: 0.95
+
+  - name: dim_regulatory
+    description: >
+      Regulatory reference dimension linking products to OSFI reporting line items,
+      IFRS 9 ECL horizons, and CDIC deposit insurance categories. Primary lookup for
+      the regulatory prep analyses and the BCAR validation notebook.
+    columns:
+      - name: regulatory_key
+        description: Surrogate key.
+        tests:
+          - not_null
+      - name: product_code
+        description: Product code — joins to dim_product and fct_loans.
+        tests:
+          - not_null
+      - name: cdic_deposit_category
+        description: CDIC deposit insurance category for eligible deposits.
+        tests:
+          - not_null
+
+  - name: fct_transactions
+    description: >
+      Central transaction fact table. Grain: one row per transaction. Incremental on
+      transaction_date with a 3-day lookback window for reversals. Excludes internal
+      transfers from volume metrics — filter on is_internal_transfer = FALSE for
+      customer-facing transaction counts and volumes.
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "transaction_date >= '2010-01-01'"
+          name: fct_transactions_date_floor
+      - dbt_utils.expression_is_true:
+          expression: "transaction_date <= current_date()"
+          name: fct_transactions_no_future_dates
+    columns:
+      - name: transaction_key
+        description: Surrogate key. Unique per transaction.
+        tests:
+          - not_null
+          - unique
+      - name: transaction_id
+        description: Natural key from the core banking system.
+        tests:
+          - not_null
+      - name: date_key
+        description: FK to dim_date.date_key.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: customer_key
+        description: FK to dim_customer.customer_key (current record).
+        tests:
+          - not_null
+      - name: product_key
+        description: FK to dim_product.product_key.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_product')
+              field: product_key
+      - name: branch_key
+        description: FK to dim_branch.branch_key.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_branch')
+              field: branch_key
+      - name: amount_cad
+        description: >
+          Transaction amount in Canadian dollars. Positive = credit (deposit, interest),
+          negative = debit (withdrawal, fee). Source stores cents; converted in staging.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: -5000000
+              max_value: 5000000
+      - name: transaction_type_code
+        description: Transaction type code from core banking system.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [CASH_DEP, CASH_WD, EFT_IN, EFT_OUT, WIRE_IN, WIRE_OUT,
+                       FEE, INT_CREDIT, INT_DEBIT, INTERNAL_XFER]
+      - name: channel_code
+        description: Channel through which the transaction was initiated.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [BRANCH, ATM, ONLINE, MOBILE, TELEPHONE, BATCH_EFT, WIRE]
+      - name: debit_credit_indicator
+        description: CREDIT for positive amount_cad, DEBIT for negative.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [CREDIT, DEBIT]
+      - name: is_internal_transfer
+        description: TRUE if the transaction is between accounts of the same customer within the bank.
+        tests:
+          - not_null
+      - name: is_large_cash_transaction
+        description: >
+          TRUE if this is a cash transaction (CASH_DEP or CASH_WD) >= $10,000 CAD.
+          Per FINTRAC PCMLTFA s.9(1). See docs/regulatory/fintrac_large_cash_procedure.md.
+        tests:
+          - not_null
+      - name: fiscal_year
+        description: Fiscal year derived using November year-end convention.
+        tests:
+          - not_null
+      - name: fiscal_quarter
+        description: Fiscal quarter (Q1–Q4) relative to November year-end.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [Q1, Q2, Q3, Q4]
+
+  - name: fct_loans
+    description: >
+      Loan performance fact table. Grain: one row per loan per month-end snapshot.
+      Accumulating snapshot pattern — each month adds a new row per active loan.
+      Paid-off loans stop accumulating after their payoff date. Use months_on_book
+      for vintage analysis (group by origination quarter, track by months_on_book).
+    columns:
+      - name: loan_key
+        description: Surrogate key from stg_loans.
+        tests:
+          - not_null
+      - name: snapshot_date_key
+        description: FK to dim_date.date_key for the month-end snapshot date.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: loan_key
+        description: Composite unique key with snapshot_date_key.
+        tests:
+          - dbt_utils.unique_combination_of_columns:
+              combination_of_columns: [loan_key, snapshot_date_key]
+      - name: customer_key
+        description: FK to dim_customer (current record).
+        tests:
+          - not_null
+      - name: product_key
+        description: FK to dim_product.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_product')
+              field: product_key
+      - name: original_principal_cad
+        description: Loan principal at origination in CAD.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 50000000
+      - name: outstanding_principal_cad
+        description: Approximate outstanding principal at snapshot date. See model note.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 50000000
+      - name: interest_rate_pct
+        description: Annual interest rate as a percentage (e.g. 5.25 means 5.25%).
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0.01
+              max_value: 35.0
+      - name: days_past_due
+        description: Maximum days past due observed for this loan at snapshot date.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 3650
+      - name: loan_status
+        description: Derived loan status based on DPD thresholds.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [CURRENT, ARREARS_<30, ARREARS_30, ARREARS_60, ARREARS_90+,
+                       WRITTEN_OFF, PAID_OFF]
+      - name: ifrs9_stage
+        description: IFRS 9 stage (1, 2, or 3) based on DPD per ref_ifrs9_stages.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3]
+      - name: is_credit_impaired
+        description: TRUE for IFRS 9 Stage 3 loans (90+ DPD).
+        tests:
+          - not_null
+      - name: months_on_book
+        description: Months since origination at the snapshot date. Used for vintage analysis.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 480

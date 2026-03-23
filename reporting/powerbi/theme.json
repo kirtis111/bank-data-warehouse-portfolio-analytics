@@ -1,0 +1,92 @@
+{
+  "name": "Bank Portfolio Analytics",
+  "dataColors": [
+    "#003168",
+    "#0066CC",
+    "#5AA0D8",
+    "#A8CBEC",
+    "#D4E6F5",
+    "#1A6B3C",
+    "#E8A020",
+    "#C0392B"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#003168",
+  "tableAccent": "#0066CC",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "fontFamily": [{ "value": "Calibri" }],
+        "fontSize": [{ "value": 11 }],
+        "color": [{ "solid": { "color": "#1A1A2E" } }]
+      }
+    },
+    "card": {
+      "*": {
+        "calloutValue": [{
+          "fontSize": [{ "value": 28 }],
+          "fontBold": [{ "value": true }],
+          "color": [{ "solid": { "color": "#003168" } }]
+        }],
+        "label": [{
+          "color": [{ "solid": { "color": "#666666" } }],
+          "fontSize": [{ "value": 11 }]
+        }]
+      }
+    },
+    "lineChart": {
+      "*": {
+        "lineWidth": [{ "value": 2 }],
+        "markerEnabled": [{ "value": false }],
+        "gridlineColor": [{ "solid": { "color": "#E8E8E8" } }]
+      }
+    },
+    "barChart": {
+      "*": {
+        "categoryAxis": [{
+          "gridlineColor": [{ "solid": { "color": "#E8E8E8" } }]
+        }]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "grid": [{
+          "gridVertical": [{ "value": false }],
+          "rowPadding": [{ "value": 4 }],
+          "outlineColor": [{ "solid": { "color": "#E8E8E8" } }]
+        }],
+        "columnHeaders": [{
+          "fontBold": [{ "value": true }],
+          "backColor": [{ "solid": { "color": "#003168" } }],
+          "fontColor": [{ "solid": { "color": "#FFFFFF" } }]
+        }],
+        "values": [{
+          "alternatingRowsState": [{ "value": true }],
+          "backColor": [{ "solid": { "color": "#F5F8FC" } }]
+        }]
+      }
+    }
+  },
+  "textClasses": {
+    "callout": {
+      "fontSize": 28,
+      "fontFace": "Calibri",
+      "color": "#003168"
+    },
+    "title": {
+      "fontSize": 14,
+      "fontFace": "Calibri",
+      "color": "#003168"
+    },
+    "header": {
+      "fontSize": 12,
+      "fontFace": "Calibri",
+      "color": "#333333"
+    },
+    "label": {
+      "fontSize": 11,
+      "fontFace": "Calibri",
+      "color": "#666666"
+    }
+  }
+}

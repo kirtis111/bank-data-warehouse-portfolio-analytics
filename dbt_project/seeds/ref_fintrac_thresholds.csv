@@ -1,0 +1,6 @@
+threshold_type,threshold_cad,applies_to_transaction_types,is_exempt_entity_type,notes
+large_cash_report,10000.00,CASH_DEP|CASH_WD|CASH_XFER,false,FINTRAC PCMLTFA s.9(1) — single transaction or series within 24h
+suspicious_transaction,0.00,ALL,false,No dollar threshold — report if reasonable grounds to suspect
+large_cash_exempt_financial,10000.00,CASH_DEP|CASH_WD|CASH_XFER,true,Exemption for financial entities per PCMLTFA s.62
+large_cash_exempt_public_body,10000.00,CASH_DEP|CASH_WD|CASH_XFER,true,Exemption for public bodies per FINTRAC guidelines
+structuring_window_hours,24,CASH_DEP|CASH_WD,false,Transactions within 24h that together exceed threshold trigger review

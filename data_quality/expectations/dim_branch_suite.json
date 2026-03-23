@@ -1,0 +1,50 @@
+{
+  "expectation_suite_name": "dim_branch_suite",
+  "meta": {
+    "great_expectations_version": "0.18.19",
+    "notes": "dim_branch is a relatively stable reference table. Row count bounds are wide to accommodate branch openings and closures."
+  },
+  "expectations": [
+    {
+      "expectation_type": "expect_table_row_count_to_be_between",
+      "kwargs": {
+        "min_value": 400,
+        "max_value": 2000
+      },
+      "meta": {
+        "notes": "400 is well below current branch count (~800). 2,000 is a ceiling — a count above this suggests a load issue (duplicate rows from full-refresh)."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "branch_key" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_unique",
+      "kwargs": { "column": "branch_code" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "province_code",
+        "value_set": ["AB","BC","MB","NB","NL","NS","NT","NU","ON","PE","QC","SK","YT"]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "branch_type",
+        "value_set": ["FULL_SERVICE", "ABM_ONLY", "DIGITAL"]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "is_active" },
+      "meta": {}
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+# Environment and credentials — never commit these
+.env
+.env.local
+*.env
+secrets.toml
+profiles.yml.local
+
+# dbt build artifacts
+dbt_project/target/
+dbt_project/logs/
+dbt_project/dbt_packages/
+
+# Great Expectations runtime stores — committed config only, not run results
+great_expectations/uncommitted/
+data_quality/uncommitted/
+
+# Jupyter notebook outputs and checkpoints
+notebooks/**/.ipynb_checkpoints/
+notebooks/**/*-checkpoint.ipynb
+# Strip notebook outputs before committing — use `nbstripout`
+# Run: pip install nbstripout && nbstripout --install
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.mypy_cache/
+.ruff_cache/
+
+# Streamlit
+reporting/streamlit/.streamlit/secrets.toml
+
+# Power BI binary files — these live in SharePoint, not git
+reporting/powerbi/*.pbix
+reporting/powerbi/*.pbit
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# Temporary analysis outputs — don't commit one-off CSV exports
+analysis/**/*.csv
+notebooks/**/*.csv
+# Exception: seeds are intentional CSVs
+!dbt_project/seeds/*.csv

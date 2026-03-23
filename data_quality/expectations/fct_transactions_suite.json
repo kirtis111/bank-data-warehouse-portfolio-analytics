@@ -1,0 +1,145 @@
+{
+  "data_asset_type": null,
+  "expectation_suite_name": "fct_transactions_suite",
+  "meta": {
+    "great_expectations_version": "0.18.19",
+    "notes": "Analyst-authored suite for the fct_transactions gold table. DE runs this via the daily_gold_checkpoint after each dbt run. Thresholds reviewed and signed off by analytics team lead — October 2024. Next review: April 2025."
+  },
+  "expectations": [
+    {
+      "expectation_type": "expect_table_row_count_to_be_between",
+      "kwargs": {
+        "min_value": 50000,
+        "max_value": null
+      },
+      "meta": {
+        "notes": "50,000 is the minimum expected weekday row count based on trailing 90-day average minus 3 standard deviations. Saturday and Sunday runs will fail this — if the pipeline ever runs on weekends, add a day-of-week condition."
+      }
+    },
+    {
+      "expectation_type": "expect_table_columns_to_match_ordered_list",
+      "kwargs": {
+        "column_list": [
+          "transaction_key", "transaction_id", "account_id", "date_key",
+          "customer_key", "product_key", "branch_key", "customer_id",
+          "product_code", "branch_code", "transaction_date", "transaction_month",
+          "fiscal_year", "fiscal_quarter", "amount_cad", "debit_credit_indicator",
+          "transaction_type_code", "channel_code", "is_internal_transfer",
+          "is_large_cash_transaction", "branch_province_code", "branch_region",
+          "product_category", "income_band", "_loaded_at"
+        ]
+      },
+      "meta": {
+        "notes": "Schema stability check. A column being added or removed in dbt will fail this expectation and surface before anyone queries an unexpected schema."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "transaction_key" },
+      "meta": { "notes": "Surrogate key — never null." }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_unique",
+      "kwargs": { "column": "transaction_key" },
+      "meta": { "notes": "Surrogate key — never duplicate." }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "customer_key" },
+      "meta": { "notes": "Every transaction must join to a customer." }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "transaction_date" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "transaction_date",
+        "min_value": "2010-01-01",
+        "max_value": null,
+        "parse_strings_as_datetimes": true
+      },
+      "meta": { "notes": "No transaction should predate the historical data start." }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "amount_cad" },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "amount_cad",
+        "min_value": -5000000,
+        "max_value": 5000000
+      },
+      "meta": {
+        "notes": "Transactions outside ±$5M should not exist in the retail book. Wire transfers occasionally approach this limit. Any breach warrants manual investigation — it is more likely a unit error (cents not converted) than a legitimate transaction."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "transaction_type_code",
+        "value_set": [
+          "CASH_DEP", "CASH_WD", "EFT_IN", "EFT_OUT",
+          "WIRE_IN", "WIRE_OUT", "FEE", "INT_CREDIT",
+          "INT_DEBIT", "INTERNAL_XFER"
+        ]
+      },
+      "meta": {
+        "notes": "If a new transaction type appears from the source system (e.g. FX_REVAL was discovered in INV-001), add it here after the compliance team confirms whether it should be included in analytics. Do not add without discussion."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "channel_code",
+        "value_set": ["BRANCH", "ATM", "ONLINE", "MOBILE", "TELEPHONE", "BATCH_EFT", "WIRE"]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "debit_credit_indicator",
+        "value_set": ["CREDIT", "DEBIT"]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": { "column": "is_large_cash_transaction" },
+      "meta": { "notes": "FINTRAC flag — must never be null." }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_of_type",
+      "kwargs": {
+        "column": "is_large_cash_transaction",
+        "type_": "bool"
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "fiscal_quarter",
+        "value_set": ["Q1", "Q2", "Q3", "Q4"]
+      },
+      "meta": {}
+    },
+    {
+      "expectation_type": "expect_column_mean_to_be_between",
+      "kwargs": {
+        "column": "amount_cad",
+        "min_value": -500,
+        "max_value": 5000
+      },
+      "meta": {
+        "notes": "Distribution check. The mean transaction amount in the retail book historically sits between $200 and $1,500. A mean outside ±$500 to $5,000 suggests something structural has changed — e.g. a large commercial client being incorrectly included, or a unit conversion error."
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# Analyst local environment
+# Last updated: November 2024
+# Python 3.11+ required
+
+# dbt
+dbt-core==1.8.7
+dbt-snowflake==1.8.4
+
+# Snowflake
+snowflake-connector-python==3.12.3
+snowflake-sqlalchemy==1.6.1
+
+# Notebook and analysis
+jupyter==1.1.1
+jupyterlab==4.2.5
+pandas==2.2.3
+numpy==2.1.2
+plotly==5.24.1
+
+# Data quality
+great-expectations==0.18.19
+
+# Notebook hygiene — strips outputs before commit
+nbstripout==0.7.1
+
+# Code formatting
+sqlfluff==3.2.5
+black==24.10.0
+isort==5.13.2
+
+# Utilities
+python-dotenv==1.0.1

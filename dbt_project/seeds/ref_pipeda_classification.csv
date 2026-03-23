@@ -1,0 +1,16 @@
+field_pattern,sensitivity_level,pipeda_principle,requires_masking,example_columns
+*_sin,Restricted,Accountability,true,customer_sin,sin_hash
+*_ssn,Restricted,Accountability,true,social_security_number
+*_dob,Confidential,Limiting collection,true,date_of_birth,birth_date
+*_email,Confidential,Limiting collection,false,email_address,contact_email
+*_phone,Confidential,Limiting collection,true,phone_number,mobile_number
+*_address*,Confidential,Limiting collection,false,street_address,mailing_address
+*_postal*,Internal,Limiting collection,false,postal_code
+*_income*,Confidential,Limiting collection,false,income_amount,declared_income
+*_credit_score*,Confidential,Limiting collection,false,credit_score,credit_score_band
+*_balance*,Confidential,Safeguards,false,account_balance,deposit_balance
+*_amount*,Internal,Safeguards,false,transaction_amount,loan_amount
+*_name*,Internal,Limiting collection,false,full_name,customer_name
+province_code,Public,n/a,false,province_code
+product_*,Public,n/a,false,product_name,product_type_code
+branch_*,Public,n/a,false,branch_name,branch_code

@@ -1,0 +1,97 @@
+name: bank_portfolio_analytics
+version: "1.0.0"
+config-version: 2
+
+profile: bank_portfolio
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Global variable defaults — override per environment in profiles.yml or via --vars flag
+vars:
+  # Used by date_spine_config macro
+  project_start_date: "2010-01-01"
+  project_end_date: "2035-12-31"
+
+  # Fiscal year convention: November year-end (matches Finance reporting calendar)
+  # Month 11 = November. Dates in Nov are attributed to the *next* fiscal year.
+  fiscal_year_end_month: 11
+
+  # Run date — override for backfill: dbt run --vars '{"run_date": "2024-10-31"}'
+  run_date: "{{ run_started_at.strftime('%Y-%m-%d') }}"
+
+  # Freshness SLA hours — used in GE suites and Airflow alerting
+  freshness_sla_hours: 24
+
+models:
+  bank_portfolio_analytics:
+    # Staging: views only, no persistence cost, rebuilt every run
+    staging:
+      +materialized: view
+      +schema: staging
+      +tags: ["staging"]
+
+    # Intermediate: ephemeral, compiled inline, not visible in Snowflake
+    intermediate:
+      +materialized: ephemeral
+      +tags: ["intermediate"]
+
+    # Marts: tables, rebuilt on schedule; incremental for large facts
+    marts:
+      +materialized: table
+      +schema: marts
+      +tags: ["marts", "gold"]
+
+      # Facts are too large to full-refresh daily — incremental on date key
+      fct_transactions:
+        +materialized: incremental
+        +incremental_strategy: merge
+        +unique_key: transaction_key
+
+      fct_loans:
+        +materialized: incremental
+        +incremental_strategy: merge
+        +unique_key: ["loan_key", "snapshot_date_key"]
+
+seeds:
+  bank_portfolio_analytics:
+    +schema: reference
+    +tags: ["seed", "reference"]
+
+    ref_provinces:
+      +column_types:
+        province_code: varchar(2)
+
+    ref_bank_holidays:
+      +column_types:
+        holiday_date: date
+
+    ref_bank_holidays:
+      +column_types:
+        holiday_date: date
+
+    ref_osfi_product_weights:
+      +column_types:
+        rwa_weight_pct: float
+
+    ref_pipeda_classification:
+      +column_types:
+        sensitivity_level: varchar(20)
+
+    ref_fintrac_thresholds:
+      +column_types:
+        threshold_cad: numeric(18,2)
+
+    ref_ifrs9_stages:
+      +column_types:
+        dpd_min: integer
+        dpd_max: integer
